@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>편입 인터랙티브 학습앱</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overscroll-behavior:none}
+body{font-size:17px;line-height:1.55}
+button{font:inherit;cursor:pointer;background:#fff;border:1.5px solid #111;border-radius:12px;padding:9px 16px}
+button:active{background:#eee}
+button.primary{background:#111;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{font:inherit;border:1.5px solid #bbb;border-radius:10px;padding:9px 12px;background:#fff;color:#111}
+a{color:#0b57d0}
+#topbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;gap:6px;padding:6px 10px;overflow-x:auto;scrollbar-width:none}
+#topbar::-webkit-scrollbar{display:none}
+#backBtn{flex:0 0 auto;font-weight:700;border-color:#ddd}
+.tab{flex:0 0 auto;border-color:transparent;padding:7px 10px;border-radius:999px;white-space:nowrap}
+.tab.on{background:#111;color:#fff}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 80px}
+.screen{display:none}.screen.on{display:block}
+h2{font-size:24px;margin:6px 0 14px}h3{font-size:19px;margin:22px 0 10px}
+.card{border:1px solid #e2e2e2;border-radius:16px;padding:16px;margin:12px 0;background:#fff}
+.muted{color:#666;font-size:14px}.small{font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.exam{border:1px solid #e2e2e2;border-radius:16px;padding:14px}
+.exam .d{font-size:30px;font-weight:800}
+.exam.hot{border-color:#d92d20;background:#fff7f6}
+.planrow{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #f0f0f0}
+.planrow label{flex:1;display:flex;gap:10px;align-items:center;cursor:pointer}
+.planrow input{width:24px;height:24px}
+.done label span{text-decoration:line-through;color:#888}
+#saveWarn{display:none;background:#d92d20;color:#fff;padding:12px 16px;font-weight:700;position:sticky;top:49px;z-index:49}
+#saveWarn button{background:#fff;color:#d92d20;border:none;margin-left:10px}
+.qmeta{color:#666;font-size:14px;margin-bottom:8px}
+.qtext{font-size:20px;line-height:1.65;white-space:pre-wrap}
+.choices{display:grid;gap:10px;margin-top:16px}
+.choice{text-align:left;padding:14px 16px;border:1.5px solid #ccc;border-radius:14px;background:#fff;width:100%}
+.choice.sel{border-color:#111;background:#f4f4f4;font-weight:700}
+.choice.right{border-color:#12805c;background:#e9f8f1}
+.choice.wrong{border-color:#d92d20;background:#fdf0ef}
+.expl{margin-top:14px;background:#f7f7f7;border-radius:12px;padding:12px 14px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.toolbar .sp{flex:1}
+.progress{height:10px;background:#eee;border-radius:99px;overflow:hidden}
+.progress>i{display:block;height:100%;background:#111;width:0}
+/* handwriting: pen only. Canvas never takes finger input; surface handles pen. */
+.inkwrap{position:relative;touch-action:manipulation}
+.inkwrap canvas.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none;z-index:5}
+.inkwrap.inkoff canvas.ink{display:none}
+.flash{border:1.5px solid #111;border-radius:20px;padding:34px 20px;text-align:center;min-height:240px}
+.flash .word{font-size:44px;font-weight:800;word-break:break-word}
+.flash .pos{color:#666}
+.flash .mean{font-size:26px;font-weight:700;margin-top:14px}
+.tip{background:#fff8e1;border:1px solid #f0d48a;border-radius:12px;padding:12px;margin-top:14px;text-align:left}
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.bigbtns button{padding:18px;font-size:20px;font-weight:800}
+#viewer{position:fixed;inset:0;background:#fff;z-index:200;display:none}
+#viewer.on{display:block}
+#viewer iframe{width:100%;height:100%;border:0}
+#closeViewer{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:201;background:rgba(17,17,17,.72);color:#fff;border:none;border-radius:999px;padding:9px 22px;font-weight:700}
+.split{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+@media(max-width:820px){.split{grid-template-columns:1fr}}
+.passage{border:1px solid #e2e2e2;border-radius:16px;height:72vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;background:#fff}
+.passage iframe{width:100%;height:100%;border:0}
+.passage .inkwrap{min-height:100%}
+.omr{display:grid;gap:6px;max-height:72vh;overflow:auto;padding-right:4px}
+.omrrow{display:flex;align-items:center;gap:6px}
+.omrrow b{width:34px;text-align:right}
+.omrrow button{width:42px;height:42px;border-radius:50%;padding:0}
+.omrrow button.sel{background:#111;color:#fff}
+.omrrow button.right{background:#12805c;color:#fff;border-color:#12805c}
+.omrrow button.wrong{background:#d92d20;color:#fff;border-color:#d92d20}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;padding:8px;text-align:left}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.formgrid label{display:grid;gap:4px;font-size:14px;color:#444}
+.wrongitem{border-left:4px solid #d92d20;padding:8px 12px;margin:10px 0;background:#fffafa}
+.starbtn.on{background:#fff3cd;border-color:#e6a817}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <button id="backBtn" aria-label="뒤로">← 뒤로</button>
+  <button class="tab" data-go="home">홈</button>
+  <button class="tab" data-go="warm">몸풀기</button>
+  <button class="tab" data-go="vocab">단어장</button>
+  <button class="tab" data-go="logic">논리 드릴</button>
+  <button class="tab" data-go="grammar">문법 드릴</button>
+  <button class="tab" data-go="mock">모의고사</button>
+  <button class="tab" data-go="past">기출</button>
+  <button class="tab" data-go="materials">내 자료</button>
+  <button class="tab" data-go="wrong">오답노트</button>
+</div>
+<div id="saveWarn">⚠️ 저장이 안 됐어. 기록이 사라질 수 있으니 백업 파일을 받아둬.<button id="dlBackup">백업 파일 받기</button></div>
+
+<main>
+<!-- HOME -->
+<section class="screen" id="scr-home">
+  <h2>오늘도 한 세트씩 💪</h2>
+  <p class="muted">기록은 서버가 아니라 <b>이 기기에 저장</b>돼 (localStorage). 기기를 바꾸면 안 따라와.</p>
+  <h3>시험까지</h3>
+  <div class="grid" id="examGrid"></div>
+  <p class="muted small">우선순위: 경희 &gt; 숭실 &gt; 중앙 &gt; 건국 &gt; 국민 &gt; 인하 (세종은 별도 지원)</p>
+  <h3>오늘 계획</h3>
+  <div class="card" id="planCard"></div>
+  <h3>한눈에 보기</h3>
+  <div class="card" id="homeSummary"></div>
+  <h3>최근 기록</h3>
+  <div class="card" id="recentRecords"></div>
+</section>
+
+<!-- WARMUP -->
+<section class="screen" id="scr-warm">
+  <h2>몸풀기 20문제</h2>
+  <p class="muted">창작 문제(기출 아님) · 논리6·어휘6·문법5·연결어3 · 17개 이상이면 단계 업, 12개 이하면 단계 다운</p>
+  <div id="warmBody"></div>
+</section>
+
+<!-- VOCAB -->
+<section class="screen" id="scr-vocab">
+  <h2>단어장</h2>
+  <div id="vocabBody"><p class="muted">단어 불러오는 중…</p></div>
+</section>
+
+<!-- LOGIC -->
+<section class="screen" id="scr-logic">
+  <h2>논리 드릴</h2>
+  <p class="muted">창작 문제(기출 아님) · 부정·반대 신호(but, however, not, fail, unlike…)를 먼저 찾아봐</p>
+  <div id="logicBody"></div>
+</section>
+
+<!-- GRAMMAR -->
+<section class="screen" id="scr-grammar">
+  <h2>국민 문법 드릴 20</h2>
+  <p class="muted">목표 15분 · 관계사, 분사, 도치, 병렬, 수일치, 가정법 중심</p>
+  <div id="grammarBody"></div>
+</section>
+
+<!-- MOCK -->
+<section class="screen" id="scr-mock">
+  <h2>모의고사</h2>
+  <p class="muted">⚠️ 동형 모의는 실제 시험보다 쉽게 나와서 점수가 부풀 수 있어. 점수보다 오답 유형을 봐.</p>
+  <div class="grid" id="mockGrid"></div>
+  <h3>점수 기록하기</h3>
+  <div class="card">
+    <div class="formgrid">
+      <label>학교<select id="mkSchool"></select></label>
+      <label>총점<input id="mkTotal" inputmode="decimal" placeholder="예: 74.5"></label>
+      <label>맞은 개수<input id="mkCorrect" inputmode="numeric" placeholder="예: 30"></label>
+      <label>영역별 (예: 문법 4/4 어휘 5/6)<input id="mkAreas" placeholder="논리 1/4 독해 20/26"></label>
+      <label>틀린 번호 (쉼표)<input id="mkWrong" placeholder="9, 11, 12"></label>
+    </div>
+    <div class="toolbar"><button class="primary" id="mkSave">기록 저장</button><span class="muted small">이 기기에 저장돼</span></div>
+  </div>
+  <h3>내 모의 기록</h3>
+  <div class="card" id="mockRecords"></div>
+</section>
+
+<!-- PAST -->
+<section class="screen" id="scr-past">
+  <h2>기출 풀기</h2>
+  <p class="muted">PDF는 이 기기에서만 열려. 서버에 저장되지 않아.</p>
+  <div class="toolbar">
+    <label class="small">PDF 올리기 <input type="file" id="pdfFile" accept="application/pdf"></label>
+    <button id="pdfCentral">중앙대 공식 PDF 열기</button>
+    <span class="sp"></span>
+    <label class="small">문항 수 <select id="omrCount"><option>40</option><option>50</option><option>60</option></select></label>
+    <span id="pastTimer" style="font-weight:800;font-size:20px">00:00</span>
+    <button id="pastTimerBtn">타이머 시작</button>
+    <button id="pastTimerReset">리셋</button>
+  </div>
+  <div class="split">
+    <div>
+      <div class="toolbar"><button id="pastInkToggle">✏️ 필기 켜기</button><button id="pastInkUndo">필기 되돌리기</button><button id="pastInkClear">필기 지우기</button><span class="muted small">필기를 켜면 펜으로 쓰고, 끄면 손가락으로 지문을 스크롤해</span></div>
+      <div class="passage" id="passageBox">
+        <div class="inkwrap inoff" id="pastInkWrap" style="height:100%">
+          <div id="pdfHolder" style="height:100%"><p class="muted" style="padding:20px">왼쪽에 기출 PDF가 크게 보여. 위에서 PDF를 올리거나 중앙대 공식 PDF를 열어봐.<br><br>공식 PDF 예시: <a href="https://admission.cau.ac.kr/files/2026/2026_cau_pi_eng.pdf" target="_blank" rel="noopener">중앙대학교 기출 PDF</a></p></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">OMR</h3>
+      <div class="omr" id="omrBox"></div>
+      <div class="card">
+        <label class="small">정답 입력 (예: 2134… 또는 2,1,3,4)<textarea id="answerKey" rows="3" style="width:100%" placeholder="정답을 붙여넣어"></textarea></label>
+        <div class="toolbar"><button class="primary" id="gradePast">채점하기</button></div>
+        <div id="pastResult"></div>
+        <label class="small">메모<textarea id="pastMemo" rows="4" style="width:100%" placeholder="틀린 이유, 근거 문장…"></textarea></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MATERIALS -->
+<section class="screen" id="scr-materials">
+  <h2>내 자료</h2>
+  <p class="muted">학교별 앱과 단어장이 전체화면으로 열려. 위 가운데 ✕로 닫아.</p>
+  <div class="grid" id="matGrid"></div>
+</section>
+
+<!-- WRONG -->
+<section class="screen" id="scr-wrong">
+  <h2>오답노트</h2>
+  <div id="wrongBody"></div>
+</section>
+</main>
+
+<div id="viewer"><button id="closeViewer">✕ 닫기</button><iframe id="viewerFrame" title="자료 보기" allowfullscreen></iframe></div>
+
+<script>
+"use strict";
+/* ============ storage with save protection ============ */
+var LS_KEY="pyeonib-learning-app.v1", LS_BAK=LS_KEY+".bak";
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function defaultState(){return{plan:{},records:[],warmLevel:1,ink:{},vocab:{idx:0,known:{},miss:{},star:{},streak:{},today:{date:todayStr(),count:0,seen:{}}},past:{memo:"",omr:{},count:40},sessions:{}};}
+var S=defaultState();
+function richness(st){try{return (st.records||[]).length*10+Object.keys((st.vocab||{}).known||{}).length+Object.keys(st.ink||{}).length+Object.keys(st.plan||{}).length;}catch(e){return 0;}}
+function loadState(){
+  try{var raw=localStorage.getItem(LS_KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object"){S=Object.assign(defaultState(),p);S.vocab=Object.assign(defaultState().vocab,p.vocab||{});return;}}}catch(e){}
+  try{var bak=localStorage.getItem(LS_BAK);if(bak){var q=JSON.parse(bak);if(q)S=Object.assign(defaultState(),q);}}catch(e){}
+}
+var saveFailed=false;
+function save(){
+  var json;try{json=JSON.stringify(S);}catch(e){showSaveWarn();return false;}
+  try{
+    var oldRaw=localStorage.getItem(LS_KEY);
+    if(oldRaw){var old=JSON.parse(oldRaw);
+      /* empty state must not overwrite a richer existing record */
+      if(richness(S)===0&&richness(old)>0){showSaveWarn();return false;}
+      try{localStorage.setItem(LS_BAK,oldRaw);}catch(e){}
+    }
+    localStorage.setItem(LS_KEY,json);
+    if(localStorage.getItem(LS_KEY)!==json)throw new Error("read-back mismatch"); /* write + read-back verify */
+    saveFailed=false;document.getElementById("saveWarn").style.display="none";return true;
+  }catch(e){showSaveWarn();return false;}
+}
+function showSaveWarn(){saveFailed=true;document.getElementById("saveWarn").style.display="block";}
+document.getElementById("dlBackup").addEventListener("click",function(){
+  var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="pyeonib-backup-"+todayStr()+".json";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+});
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function addRecord(r){r.date=new Date().toISOString();S.records.unshift(r);if(S.records.length>200)S.records.length=200;save();}
+
+/* ============ navigation (history preserves screen state) ============ */
+var navStack=["home"],curScreen="home";
+function show(name,push){
+  if(push!==false&&name!==curScreen)navStack.push(name);
+  curScreen=name;
+  document.querySelectorAll(".screen").forEach(function(el){el.classList.toggle("on",el.id==="scr-"+name);});
+  document.querySelectorAll(".tab").forEach(function(el){el.classList.toggle("on",el.dataset.go===name);});
+  window.scrollTo(0,0);
+  if(name==="home")renderHome();
+  if(name==="wrong")renderWrong();
+  if(name==="mock")renderMockRecords();
+  if(name==="vocab")ensureVocab();
+  requestAnimationFrame(redrawAllInk);
+}
+document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.go);});});
+document.getElementById("backBtn").addEventListener("click",function(){
+  if(navStack.length>1){navStack.pop();show(navStack[navStack.length-1],false);}
+});
+/* no pull-to-refresh */
+var touchStartY=null;
+document.addEventListener("touchstart",function(e){touchStartY=e.touches[0].clientY;},{passive:true});
+document.addEventListener("touchmove",function(e){
+  if(touchStartY===null)return;
+  var dy=e.touches[0].clientY-touchStartY;
+  var sc=e.target.closest?e.target.closest(".passage,.omr"):null;
+  if(dy>0&&window.scrollY<=0&&(!sc||sc.scrollTop<=0))e.preventDefault();
+},{passive:false});
+
+/* ============ Apple Pencil handwriting (pen only) ============ */
+var inkEnabled=true,lastStrokeEnd=0,inkRegistry=[];
+function inkStrokes(key){if(!S.ink[key])S.ink[key]=[];return S.ink[key];}
+function drawStrokes(canvas,key){
+  var r=canvas.parentElement.getBoundingClientRect();if(r.width<10||r.height<10)return;
+  var dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
+  var ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#1a3aa8";
+  (S.ink[key]||[]).forEach(function(stroke){
+    for(var i=1;i<stroke.length;i++){var a=stroke[i-1],b=stroke[i];
+      ctx.lineWidth=b.w||1.6;ctx.beginPath();ctx.moveTo(a.x*r.width,a.y*r.height);ctx.lineTo(b.x*r.width,b.y*r.height);ctx.stroke();}
+    if(stroke.length===1){ctx.fillStyle="#1a3aa8";ctx.beginPath();ctx.arc(stroke[0].x*r.width,stroke[0].y*r.height,1,0,7);ctx.fill();}
+  });
+}
+function redrawAllInk(){inkRegistry.forEach(function(it){if(it.canvas.isConnected)drawStrokes(it.canvas,it.key);});}
+window.addEventListener("resize",function(){requestAnimationFrame(redrawAllInk);});
+/* Attach pen drawing to a .inkwrap surface. Finger (touch) scrolls/taps normally;
+   pen never scrolls and never clicks choices. */
+function attachInk(wrap,key){
+  var canvas=document.createElement("canvas");canvas.className="ink";wrap.appendChild(canvas);
+  inkRegistry.push({canvas:canvas,key:key});
+  var drawing=false,cur=null;
+  function pos(e){var r=wrap.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,w:Math.max(.8,Math.min(2.6,1.6*(e.pressure>0?(.6+e.pressure):1)))};}
+  wrap.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="touch")return;              /* finger: scroll / tap */
+    if(!inkEnabled&&!wrap.classList.contains("ink-force"))return;
+    e.preventDefault();                              /* pen must not scroll or click */
+    try{wrap.setPointerCapture(e.pointerId);}catch(err){}
+    drawing=true;cur=[pos(e)];inkStrokes(key).push(cur);drawStrokes(canvas,key);
+  });
+  wrap.addEventListener("pointermove",function(e){
+    if(!drawing||e.pointerType==="touch")return;e.preventDefault();
+    var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    evs.forEach(function(ev){cur.push(pos(ev));});
+    drawStrokes(canvas,key);
+  });
+  function end(e){if(!drawing)return;drawing=false;cur=null;lastStrokeEnd=Date.now();save();}
+  wrap.addEventListener("pointerup",end);wrap.addEventListener("pointercancel",end);
+  wrap.addEventListener("click",function(e){
+    if(Date.now()-lastStrokeEnd<350){e.preventDefault();e.stopPropagation();} /* click suppression after stroke */
+  },true);
+  requestAnimationFrame(function(){drawStrokes(canvas,key);});
+  return canvas;
+}
+function inkToolbarHTML(id){return '<div class="toolbar"><button data-inktoggle="'+id+'">✏️ 필기 '+(inkEnabled?"끄기":"켜기")+'</button><button data-inkundo="'+id+'">필기 되돌리기</button><button data-inkclear="'+id+'">필기 지우기</button><span class="muted small">펜으로만 써져 · 손가락은 스크롤/선택</span></div>';}
+function bindInkToolbar(root,getKey){
+  root.querySelectorAll("[data-inktoggle]").forEach(function(b){b.addEventListener("click",function(){inkEnabled=!inkEnabled;b.textContent="✏️ 필기 "+(inkEnabled?"끄기":"켜기");});});
+  root.querySelectorAll("[data-inkundo]").forEach(function(b){b.addEventListener("click",function(){var k=getKey();if(S.ink[k]&&S.ink[k].length){S.ink[k].pop();save();redrawAllInk();}});});
+  root.querySelectorAll("[data-inkclear]").forEach(function(b){b.addEventListener("click",function(){var k=getKey();if(confirm("이 문제 필기를 다 지울까?")){S.ink[k]=[];save();redrawAllInk();}});});
+}
+
+/* ============ HOME ============ */
+var EXAMS=[
+ {name:"국민대학교",date:"2026-12-20"},{name:"건국대학교",date:"2026-12-24"},
+ {name:"경희대학교",date:"2026-12-25"},{name:"세종대학교",date:"2027-01-02"},
+ {name:"숭실대학교",date:"2027-01-05"},{name:"인하대학교",date:"2027-01-08"},
+ {name:"중앙대학교",date:"2027-01-10"}];
+var PLAN=[
+ {id:"warm",label:"몸풀기 20문제",go:"warm"},
+ {id:"kookmin-logic",label:"국민 논리 오답 11·12·13 복습",go:"wrong"},
+ {id:"vocab300",label:"새 단어 300개",go:"vocab"},
+ {id:"star",label:"★ 안 외워짐 / 복습 큐",go:"vocab"},
+ {id:"logic",label:"논리 드릴",go:"logic"},
+ {id:"grammar",label:"문법 드릴 20",go:"grammar"}];
+function dday(dateStr){var t=new Date();t.setHours(0,0,0,0);var d=new Date(dateStr+"T00:00:00");return Math.round((d-t)/86400000);}
+function renderHome(){
+  document.getElementById("examGrid").innerHTML=EXAMS.map(function(e){
+    var d=dday(e.date),label=d>0?"D-"+d:(d===0?"D-DAY":"지남");
+    return '<div class="exam'+(d>=0&&d<=7?" hot":"")+'"><div>'+esc(e.name)+'</div><div class="d">'+label+'</div><div class="muted small">'+e.date+'</div></div>';
+  }).join("");
+  var td=todayStr();if(!S.plan[td])S.plan[td]={};
+  document.getElementById("planCard").innerHTML=PLAN.map(function(p){
+    var done=!!S.plan[td][p.id];
+    return '<div class="planrow'+(done?" done":"")+'"><label><input type="checkbox" data-plan="'+p.id+'"'+(done?" checked":"")+'><span>'+esc(p.label)+'</span></label><button data-start="'+p.go+'" data-planid="'+p.id+'">바로 시작</button></div>';
+  }).join("");
+  document.querySelectorAll("[data-plan]").forEach(function(c){c.addEventListener("change",function(){S.plan[td][c.dataset.plan]=c.checked;save();renderHome();});});
+  document.querySelectorAll("[data-start]").forEach(function(b){b.addEventListener("click",function(){
+    if(b.dataset.planid==="star"){vocabMode="star";}
+    show(b.dataset.start);
+  });});
+  var starN=Object.keys(S.vocab.star).filter(function(k){return S.vocab.star[k];}).length;
+  var knownN=Object.keys(S.vocab.known).filter(function(k){return S.vocab.known[k];}).length;
+  var todayN=(S.vocab.today.date===td)?S.vocab.today.count:0;
+  var levels=["쉬움","보통","어려움"];
+  document.getElementById("homeSummary").innerHTML=
+    "★ 안 외워짐 <b>"+starN+"개</b> · 아는 단어 <b>"+knownN+"개</b> · 오늘 새 단어 <b>"+todayN+" / 300</b> · 몸풀기 단계 <b>"+levels[S.warmLevel]+"</b>"+
+    '<div class="progress" style="margin-top:10px"><i style="width:'+Math.min(100,todayN/300*100)+'%"></i></div>';
+  var rec=S.records.slice(0,8);
+  document.getElementById("recentRecords").innerHTML=rec.length?rec.map(function(r){
+    return "<div>"+esc(r.title)+" — <b>"+esc(r.score)+"</b> <span class='muted small'>"+esc(String(r.date).slice(0,10))+"</span></div>";
+  }).join(""):'<span class="muted">아직 기록이 없어. 몸풀기부터 해보자.</span>';
+}
+
+/* ============ question data (original, 창작 문제) ============ */
+function Q(type,text,choices,ans,expl){return{type:type,text:text,choices:choices,ans:ans,expl:expl};}
+var WARM={
+"쉬움":[
+Q("논리","The library was crowded, ______ she still found a quiet seat by the window.",["because","but","unless","so that"],1,"crowded와 quiet seat는 반대 방향. but이 맞아."),
+Q("논리","He practiced every day; ______, his typing speed doubled in a month.",["however","instead","therefore","meanwhile"],2,"연습 → 속도 향상, 결과 연결 therefore."),
+Q("논리","The soup needs more salt; it tastes rather ______.",["spicy","bland","fresh","hot"],1,"소금이 부족하면 bland(싱거운)."),
+Q("논리","Unlike her shy brother, Mina is ______ and enjoys meeting new people.",["quiet","nervous","outgoing","careful"],2,"Unlike = 반대 신호. shy의 반대는 outgoing."),
+Q("논리","The road was icy, so drivers moved ______ to avoid accidents.",["quickly","carefully","loudly","easily"],1,"빙판길 → 조심스럽게 carefully."),
+Q("논리","She saved money for years in order to ______ a small house.",["rent out","sell","buy","paint"],2,"돈을 모은 목적은 집을 사는 것."),
+Q("어휘","'generous'의 뜻으로 가장 가까운 것은?",["인색한","너그러운, 후한","조심스러운","유명한"],1,"generous = 후한, 너그러운."),
+Q("어휘","'postpone'의 뜻은?",["앞당기다","취소하다","연기하다","준비하다"],2,"postpone = 연기하다."),
+Q("어휘","'essential'의 뜻은?",["필수적인","선택적인","복잡한","비싼"],0,"essential = 필수적인."),
+Q("어휘","'reluctant'의 뜻은?",["열성적인","꺼리는","자신 있는","무례한"],1,"reluctant = 꺼리는, 마지못해 하는."),
+Q("어휘","'frequent'의 뜻은?",["드문","잦은","갑작스러운","조용한"],1,"frequent = 잦은, 빈번한."),
+Q("어휘","'accurate'의 뜻은?",["빠른","정확한","넓은","유명한"],1,"accurate = 정확한."),
+Q("문법","She ______ to school by bus every day.",["go","goes","going","gone"],1,"주어 she 3인칭 단수 → goes."),
+Q("문법","The book ______ I borrowed yesterday is interesting.",["who","whose","that","what"],2,"선행사 the book(사물) → that."),
+Q("문법","He is taller ______ his brother.",["then","than","to","as"],1,"비교급 뒤에는 than."),
+Q("문법","I have lived here ______ 2020.",["for","from","since","until"],2,"특정 시점 앞에는 since."),
+Q("문법","The window was ______ by the strong wind.",["break","broke","broken","breaking"],2,"수동태 was + p.p. → broken."),
+Q("연결어","First, wash the rice. ______, add water and press the button.",["However","Then","Instead","Otherwise"],1,"순서 연결 Then."),
+Q("연결어","He was tired. ______, he finished the report before midnight.",["Therefore","Nevertheless","For example","In addition"],1,"피곤했지만 끝냈다 → Nevertheless."),
+Q("연결어","You should rest; ______, your cold will get worse.",["otherwise","moreover","similarly","finally"],0,"쉬지 않으면 악화 → otherwise.")
+],
+"보통":[
+Q("논리","Far from being discouraged by the rejection, she treated it as ______ to improve her proposal.",["an excuse","a motivation","a burden","a coincidence"],1,"Far from being discouraged = 좌절은커녕. 동기(motivation)로 삼았다."),
+Q("논리","The new policy was intended to cut costs, yet it ended up ______ expenses instead.",["reducing","increasing","ignoring","recording"],1,"yet = 반대 신호. 의도와 달리 비용 증가."),
+Q("논리","His argument sounds convincing at first, but it rests on an assumption that is far from ______.",["obvious","certain","popular","simple"],1,"but 뒤 반전. 가정이 확실하지(certain) 않다."),
+Q("논리","The museum attracts few visitors, not because its collection is poor, but because it is ______ located.",["centrally","conveniently","remotely","beautifully"],2,"not A but B. 소장품이 아니라 외진 위치(remotely)가 원인."),
+Q("논리","She is by no means ______; in fact, she checks every figure twice before submitting it.",["careless","diligent","ambitious","generous"],1,"by no means = 결코 ~아닌. 꼼꼼함과 반대인 careless가 부정됨."),
+Q("논리","The medicine relieves pain, but it does not ______ the underlying disease.",["cause","cure","reveal","spread"],1,"통증 완화 ≠ 질병 치료(cure). but 반전."),
+Q("어휘","'inevitable'의 뜻은?",["피할 수 없는","예상 밖의","불필요한","일시적인"],0,"inevitable = 피할 수 없는."),
+Q("어휘","'ambiguous'의 뜻은?",["명확한","애매한","공격적인","고전적인"],1,"ambiguous = 애매한, 두 가지로 해석되는."),
+Q("어휘","'diminish'의 뜻은?",["늘리다","줄이다, 감소하다","숨기다","비교하다"],1,"diminish = 줄다, 감소시키다."),
+Q("어휘","'notion'의 뜻은?",["개념, 생각","소음","규칙","기회"],0,"notion = 개념, 생각."),
+Q("어휘","'substantial'의 뜻은?",["상당한","얇은","일시적인","의심스러운"],0,"substantial = 상당한, 실질적인."),
+Q("어휘","'undermine'의 뜻은?",["강화하다","약화시키다","설명하다","측정하다"],1,"undermine = 서서히 약화시키다."),
+Q("문법","The students, ______ essays were selected, will receive awards.",["who","whose","whom","which"],1,"뒤에 명사 essays → 소유격 whose."),
+Q("문법","Hardly ______ the door when the phone rang.",["I had closed","had I closed","I closed","did I had closed"],1,"Hardly 문두 도치: had I closed ~ when."),
+Q("문법","The report needs ______ before Friday.",["revise","revising","revised","to revising"],1,"need + 동명사 = 수동 의미 (need revising = 고쳐져야 한다)."),
+Q("문법","She suggested that he ______ earlier the next day.",["leaves","leave","left","will leave"],1,"제안 동사 suggest + that절은 동사원형."),
+Q("문법","______ in 1890, the building still attracts tourists.",["Building","Built","Build","To build"],1,"건물은 지어진 것 → 수동 분사 Built."),
+Q("연결어","The data are incomplete. ______, any conclusion must remain tentative.",["Consequently","In contrast","Similarly","For instance"],0,"자료 불완전 → 결론도 잠정적. 결과 연결."),
+Q("연결어","Online classes are flexible; ______, they require strong self-discipline.",["therefore","on the other hand","as a result","in short"],1,"장점 뒤 단점 대조 on the other hand."),
+Q("연결어","The city invested in buses. ______, traffic congestion eased noticeably.",["Nevertheless","As a result","In spite of this","Meanwhile"],1,"투자 → 혼잡 완화, 결과 연결.")
+],
+"어려움":[
+Q("논리","The author's praise of the reform is ______ at best; nearly every paragraph raises a fresh objection.",["enthusiastic","qualified","unconditional","effusive"],1,"칭찬이 제한적(qualified)이라는 뜻. 반론이 계속 이어짐."),
+Q("논리","That the drug lowers fever is undisputed; whether it ______ recovery, however, remains unclear.",["delays","hastens","prevents","measures"],1,"해열은 확실, 회복을 앞당기는지(hastens)는 불확실. however 반전."),
+Q("논리","His silence was not consent but ______: he simply had not understood the question.",["agreement","confusion","defiance","approval"],1,"not A but B. 동의가 아니라 혼란(confusion)."),
+Q("논리","The theory, once considered ______, now faces mounting evidence against it.",["speculative","incontrovertible","obscure","novel"],1,"한때 반박 불가(incontrovertible)로 여겨졌으나 지금은 반대 증거."),
+Q("논리","Far from resolving the dispute, the announcement only ______ tensions between the two sides.",["eased","heightened","revealed","ignored"],1,"Far from ~ing = 해결은커녕 긴장을 높였다(heightened)."),
+Q("논리","She is no ______ of the plan; she has criticized it at every meeting.",["critic","supporter","observer","author"],1,"no supporter = 지지자가 아니다. 비판해 왔다는 근거."),
+Q("어휘","'scrutinize'의 뜻은?",["대충 보다","면밀히 조사하다","요약하다","거부하다"],1,"scrutinize = 면밀히 살피다."),
+Q("어휘","'tentative'의 뜻은?",["확정적인","잠정적인","공격적인","전통적인"],1,"tentative = 잠정적인."),
+Q("어휘","'pervasive'의 뜻은?",["드문","널리 퍼진","일시적인","숨겨진"],1,"pervasive = 만연한, 널리 퍼진."),
+Q("어휘","'alleviate'의 뜻은?",["악화시키다","완화하다","측정하다","무시하다"],1,"alleviate = (고통 등을) 완화하다."),
+Q("어휘","'disparity'의 뜻은?",["유사성","격차, 차이","속도","합의"],1,"disparity = 격차."),
+Q("어휘","'concede'의 뜻은?",["부인하다","인정하다, 양보하다","요구하다","숨기다"],1,"concede = (마지못해) 인정하다."),
+Q("문법","Not only ______ the deadline, but he also submitted incomplete work.",["he missed","did he miss","he did miss","missed he"],1,"Not only 문두 도치: did he miss."),
+Q("문법","The committee recommended that the proposal ______ without delay.",["is approved","be approved","approves","has approved"],1,"recommend + that절: (should) be approved."),
+Q("문법","She is accustomed to ______ early in the morning.",["get up","getting up","gets up","got up"],1,"be accustomed to + 동명사."),
+Q("문법","No sooner had the lecture ended ______ students rushed out.",["when","than","then","that"],1,"No sooner ~ than 짝꿍."),
+Q("문법","The more carefully you read the contract, ______ mistakes you will make.",["the fewer","fewer","the less","less"],0,"The 비교급 ~, the 비교급. mistakes는 셀 수 있어 fewer."),
+Q("연결어","The experiment failed twice. ______, the team revised its method rather than abandoning the project.",["Therefore","Nevertheless","For example","In other words"],1,"실패했지만 포기하지 않음 → Nevertheless."),
+Q("연결어","Prices rose sharply; ______, demand barely changed.",["as a result","yet","consequently","thus"],1,"가격 상승에도 수요 그대로 → yet 반전."),
+Q("연결어","The novel is long and dense. ______, it rewards patient readers.",["In contrast","Even so","For instance","That is"],1,"길고 어렵지만 그럼에도(Even so) 보상한다.")
+]};
+var WARM_LEVELS=["쉬움","보통","어려움"];
+
+/* ============ generic one-by-one quiz (몸풀기 / 논리) ============ */
+function shuffledQ(q){
+  var idx=q.choices.map(function(_,i){return i;});
+  for(var i=idx.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=idx[i];idx[i]=idx[j];idx[j]=t;}
+  return{type:q.type,text:q.text,choices:idx.map(function(i){return q.choices[i];}),ans:idx.indexOf(q.ans),expl:q.expl};
+}
+var quiz=null; /* {kind,title,qs,i,picked[],done,onFinish} */
+function startQuiz(kind,title,qs,onFinish){
+  if(quiz&&quiz.kind===kind&&!quiz.done&&quiz.picked.some(function(p){return p!==null;})){
+    if(!confirm("풀던 "+title+"가 있어. 처음부터 다시 풀까? (풀던 기록은 버려져)"))return;
+  }
+  quiz={kind:kind,title:title,qs:qs.map(shuffledQ),i:0,picked:qs.map(function(){return null;}),done:false,onFinish:onFinish};
+  renderQuiz();
+}
+function quizBodyEl(){return document.getElementById(quiz.kind==="warm"?"warmBody":"logicBody");}
+function renderQuiz(){
+  var el=quizBodyEl(),q=quiz.qs[quiz.i],picked=quiz.picked[quiz.i];
+  var answered=quiz.picked.filter(function(p){return p!==null;}).length;
+  var correct=quiz.picked.filter(function(p,i){return p===quiz.qs[i].ans;}).length;
+  el.innerHTML=
+    '<div class="toolbar"><b>'+esc(quiz.title)+'</b><span class="muted">'+(quiz.i+1)+" / "+quiz.qs.length+" · 맞은 개수 "+correct+"</span><span class='sp'></span>"+
+    '<button id="qRestart">다시 풀기</button></div>'+
+    '<div class="progress"><i style="width:'+(answered/quiz.qs.length*100)+'%"></i></div>'+
+    inkToolbarHTML(quiz.kind)+
+    '<div class="card inkwrap" id="qCard"><div class="qmeta">'+esc(q.type)+" · 창작 문제(기출 아님)</div>"+
+    '<div class="qtext">'+esc(q.text)+"</div>"+
+    '<div class="choices">'+q.choices.map(function(c,i){
+      var cls="choice"+(picked!==null?(i===q.ans?" right":(i===picked?" wrong":"")):"");
+      return '<button class="'+cls+'" data-choice="'+i+'"'+(picked!==null?" disabled":"")+">"+(i+1)+". "+esc(c)+"</button>";
+    }).join("")+"</div>"+
+    (picked!==null?'<div class="expl">'+(picked===q.ans?"✅ 정답! ":"❌ 오답. 정답은 "+(q.ans+1)+"번. ")+esc(q.expl)+"</div>":"")+
+    "</div>"+
+    '<div class="toolbar"><button id="qPrev"'+(quiz.i===0?" disabled":"")+'>← 이전</button><span class="sp"></span>'+
+    (quiz.i<quiz.qs.length-1?'<button class="primary" id="qNext">다음 →</button>':'<button class="primary" id="qFinish">결과 보기</button>')+"</div>"+
+    '<div id="qResult"></div>';
+  attachInk(document.getElementById("qCard"),quiz.kind+":"+q.text.slice(0,40));
+  bindInkToolbar(el,function(){return quiz.kind+":"+quiz.qs[quiz.i].text.slice(0,40);});
+  el.querySelectorAll("[data-choice]").forEach(function(b){
+    b.addEventListener("pointerdown",function(e){if(e.pointerType!=="touch")e.preventDefault();});
+    b.addEventListener("click",function(){
+      if(Date.now()-lastStrokeEnd<350)return;
+      quiz.picked[quiz.i]=Number(b.dataset.choice);renderQuiz();
+    });
+  });
+  document.getElementById("qRestart").addEventListener("click",function(){
+    if(confirm("처음부터 다시 풀까? 지금까지 푼 건 기록에 남지 않아.")){quiz.done=true;quiz.onFinish(true);}
+  });
+  var prev=document.getElementById("qPrev");if(prev)prev.addEventListener("click",function(){quiz.i--;renderQuiz();});
+  var next=document.getElementById("qNext");if(next)next.addEventListener("click",function(){quiz.i++;renderQuiz();});
+  var fin=document.getElementById("qFinish");if(fin)fin.addEventListener("click",finishQuiz);
+}
+function finishQuiz(){
+  var unanswered=quiz.picked.filter(function(p){return p===null;}).length;
+  if(unanswered&&!confirm("안 푼 문제가 "+unanswered+"개 있어. 그래도 결과 볼까?"))return;
+  quiz.done=true;
+  var correct=quiz.picked.filter(function(p,i){return p===quiz.qs[i].ans;}).length;
+  var wrongDetails=quiz.qs.map(function(q,i){return{p:quiz.picked[i],q:q,i:i};})
+    .filter(function(x){return x.p!==x.q.ans;})
+    .map(function(x){return{no:x.i+1,type:x.q.type,text:x.q.text,my:x.p===null?"무응답":x.q.choices[x.p],ans:x.q.choices[x.q.ans],expl:x.q.expl};});
+  var byType={};quiz.qs.forEach(function(q,i){byType[q.type]=byType[q.type]||[0,0];byType[q.type][1]++;if(quiz.picked[i]===q.ans)byType[q.type][0]++;});
+  var typeStr=Object.keys(byType).map(function(t){return t+" "+byType[t][0]+"/"+byType[t][1];}).join(" · ");
+  addRecord({kind:quiz.kind,title:quiz.title,score:correct+" / "+quiz.qs.length+" ("+typeStr+")",wrongDetails:wrongDetails});
+  var extra=quiz.onFinish(false,correct)||"";
+  document.getElementById("qResult").innerHTML='<div class="card"><h3 style="margin-top:0">결과: '+correct+" / "+quiz.qs.length+"</h3><p>"+esc(typeStr)+"</p>"+extra+
+    (wrongDetails.length?'<p class="muted">틀린 문제: '+wrongDetails.map(function(w){return w.no+"번";}).join(", ")+" — 오답노트에 저장했어.</p>":'<p>전부 맞혔어! 🎉</p>')+"</div>";
+  document.getElementById("qResult").scrollIntoView({behavior:"smooth"});
+}
+/* 몸풀기 */
+function renderWarmIntro(){
+  var lv=WARM_LEVELS[S.warmLevel];
+  document.getElementById("warmBody").innerHTML='<div class="card"><p>지금 단계: <b>'+lv+"</b></p>"+
+    '<p class="muted">아침에 머리 깨우는 용도야. 17개 이상이면 단계 업, 12개 이하면 단계 다운.</p>'+
+    '<button class="primary" id="warmStart">몸풀기 시작 ('+lv+" 20문제)</button></div>";
+  document.getElementById("warmStart").addEventListener("click",function(){
+    startQuiz("warm","몸풀기 "+lv,WARM[lv],function(restart,correct){
+      if(restart){renderWarmIntro();return "";}
+      var msg="";
+      if(correct>=17&&S.warmLevel<2){S.warmLevel++;msg="<p>⬆️ 단계 업! 다음은 <b>"+WARM_LEVELS[S.warmLevel]+"</b>이야.</p>";}
+      else if(correct<=12&&S.warmLevel>0){S.warmLevel--;msg="<p>⬇️ 단계 다운. 다음은 <b>"+WARM_LEVELS[S.warmLevel]+"</b>로 가볍게 가자.</p>";}
+      else msg="<p>단계는 <b>"+WARM_LEVELS[S.warmLevel]+"</b> 유지.</p>";
+      save();return msg+'<button onclick="renderWarmIntro()">한 세트 더</button>';
+    });
+  });
+}
+/* 논리 드릴 24 */
+var LOGIC=[
+Q("논리","The plan looks cheap on paper, but its hidden costs make it far from ______.",["economical","expensive","complex","popular"],0,"but 반전. 숨은 비용 → 결코 경제적이지 않다."),
+Q("논리","Unlike his predecessor, who avoided the press, the new director actively ______ media attention.",["seeks","fears","ignores","limits"],0,"Unlike 반대 신호. 피하던 전임자와 달리 적극적으로 찾는다(seeks)."),
+Q("논리","The drug does not cure the disease; it merely ______ its symptoms.",["worsens","masks","causes","diagnoses"],1,"not cure, merely ~. 증상을 가릴(masks) 뿐."),
+Q("논리","Her explanation was anything but ______; even experts left the room confused.",["clear","long","detailed","technical"],0,"anything but = 결코 ~아닌. 전문가도 헷갈렸으니 clear가 부정됨."),
+Q("논리","The committee rejected the proposal, not for its cost, but for its lack of ______.",["funding","evidence","supporters","publicity"],1,"not A but B. 비용이 아니라 근거(evidence) 부족."),
+Q("논리","Far from being a burden, the new software actually ______ the team's workload.",["increased","reduced","measured","shared"],1,"Far from being a burden = 부담은커녕. 업무를 줄였다."),
+Q("논리","He is by no means ______, yet he finished the marathon ahead of younger runners.",["athletic","determined","patient","experienced"],0,"by no means athletic = 운동을 잘하는 편은 결코 아니다. yet 반전."),
+Q("논리","The report praises the program's goals while ______ its execution as wasteful.",["describing","defending","ignoring","funding"],0,"while 대조. 목표는 칭찬, 실행은 낭비라고 기술(describing)."),
+Q("논리","Sales rose sharply in spring; however, the increase proved ______ and vanished by summer.",["permanent","temporary","expected","gradual"],1,"however 반전. 여름에 사라졌으니 일시적(temporary)."),
+Q("논리","The law was meant to protect small shops, yet it ended up ______ large chains instead.",["harming","benefiting","regulating","ignoring"],1,"yet + instead. 의도와 달리 대기업에 혜택."),
+Q("논리","She never complains, not because she is satisfied, but because she sees complaining as ______.",["useful","pointless","rude","difficult"],1,"not because A but because B. 불평을 무의미(pointless)하게 본다."),
+Q("논리","The novel's ending is deliberately ______, leaving readers unsure whether the hero survives.",["predictable","ambiguous","violent","brief"],1,"생존 여부 불확실 → 애매한(ambiguous) 결말."),
+Q("논리","Contrary to expectations, the cheaper model proved ______ than the premium one.",["less reliable","more durable","more expensive","less popular"],1,"Contrary to expectations = 예상과 달리. 더 튼튼했다."),
+Q("논리","His apology sounded sincere, but it contained no ______ of responsibility.",["denial","admission","mention","sign"],1,"but 반전. 책임 인정(admission)이 없었다."),
+Q("논리","The city is not short of parks; what it lacks is ______ public transport.",["expensive","reliable","private","modern"],1,"not short of A; lacks B. 믿을 만한 대중교통 부족."),
+Q("논리","Rather than solving the traffic problem, the new road merely ______ it to nearby streets.",["reduced","shifted","studied","solved"],1,"Rather than ~ing, merely. 문제를 옮겼을(shifted) 뿐."),
+Q("논리","The witness's account was consistent in detail, yet ______ on the one point that mattered.",["precise","vague","honest","brief"],1,"yet 반전. 핵심 지점에서만 모호(vague)."),
+Q("논리","No sooner had the policy taken effect than its ______ became apparent: rents soared.",["benefits","drawbacks","origins","supporters"],1,"임대료 급등 = 단점(drawbacks)이 드러남."),
+Q("논리","She accepted the job not for the salary, which was modest, but for the ______ it offered to learn.",["pressure","opportunity","security","status"],1,"not for A but for B. 배울 기회(opportunity)."),
+Q("논리","The theory fails to ______ why some patients recover while others do not.",["predict","explain","ignore","measure"],1,"fails to = ~하지 못한다. 이유를 설명(explain) 못함."),
+Q("논리","Although the two paintings look similar, their techniques are ______ different.",["slightly","fundamentally","hardly","barely"],1,"Although 양보. 기법은 근본적으로(fundamentally) 다름."),
+Q("논리","He speaks three languages fluently, yet he remains ______ about his ability.",["proud","modest","anxious","silent"],1,"yet 반전. 유창하지만 겸손(modest)."),
+Q("논리","The study found no link between the vitamin and recovery, ______ earlier claims.",["supporting","contradicting","repeating","ignoring"],1,"연관 없음 = 기존 주장을 반박(contradicting)."),
+Q("논리","It is not the amount of study time but its ______ that determines progress.",["length","quality","cost","timing"],1,"not A but B. 시간이 아니라 질(quality).")
+];
+function renderLogicIntro(){
+  document.getElementById("logicBody").innerHTML='<div class="card"><p>논리 완성 24문제. 부정·반대 신호부터 표시하면서 풀어봐.</p>'+
+  '<button class="primary" id="logicStart">논리 드릴 시작</button></div>';
+  document.getElementById("logicStart").addEventListener("click",function(){
+    startQuiz("logic","논리 드릴",LOGIC,function(restart){if(restart){renderLogicIntro();return "";}return '<button onclick="renderLogicIntro()">한 세트 더</button>';});
+  });
+}
+
+/* ============ 국민 문법 드릴 20 (원본 파일 그대로) ============ */
+var GRAMMAR=[
+["관계사","The report, ______ findings surprised the committee, was published yesterday.",["which","whose","that","what"],1,"뒤에 명사 findings가 오므로 소유격 관계대명사. 콤마 뒤라 that 불가."],
+["분사","______ the instructions carefully, she assembled the device without help.",["Having read","Read","To read","Reads"],0,"주절보다 먼저 끝난 동작. 주어 she가 읽은 것이므로 능동 완료 분사."],
+["도치","Rarely ______ such a rapid recovery in patients of this age.",["we have seen","have we seen","we saw","did we saw"],1,"부정 부사 Rarely가 문두에 오면 조동사+주어 도치."],
+["병렬","The goal is to reduce costs, improve quality, and ______ delivery times.",["speeding up","to speed up","speed up","sped up"],2,"to reduce, (to) improve, (to) speed up 병렬."],
+["수일치","Neither the manager nor the employees ______ aware of the change.",["was","were","is","has been"],1,"neither A nor B는 B(employees)에 수일치."],
+["가정법","If she had left earlier, she ______ the train.",["would catch","will catch","would have caught","had caught"],2,"가정법 과거완료: If+had p.p., would have p.p."],
+["비교","The new model is far ______ than the previous one.",["efficient","more efficient","most efficient","efficiently"],1,"than이 있으므로 비교급. far는 비교급 강조."],
+["동명사","To avoid ______ the same mistake, he checked the figures twice.",["make","to make","making","made"],2,"avoid는 동명사만 목적어로 취함."],
+["관계사","This is the manner ______ the problem should be approached.",["which","in which","that which","what"],1,"the manner in which = how. 전치사+관계대명사."],
+["분사","Weather ______, the outdoor ceremony will be held as planned.",["permits","permitting","permitted","to permit"],1,"의미상 주어 Weather가 따로 있는 독립분사구문."],
+["도치","Not until midnight ______ home.",["he returned","did he return","he did return","returned he"],1,"Not until이 문두면 주절 도치."],
+["병렬","The course is designed both for beginners ______ for advanced learners.",["or","and","but","nor"],1,"both A and B 상관접속사."],
+["가정법","The committee suggested that the deadline ______ extended by one week.",["is","be","was being","has"],1,"제안·요구 동사 suggest 뒤 that절은 (should) 동사원형."],
+["부정사","The bridge is said ______ more than a century ago.",["to build","to have been built","building","built"],1,"다리 자체는 지어진 것(수동) + 과거 완료."],
+["보어","Despite the criticism, she remained ______ throughout the interview.",["calmly","calm","calmness","calms"],1,"remain 뒤에는 형용사 보어."],
+["시제","By next June, he ______ at the company for ten years.",["will work","will have worked","works","worked"],1,"By+미래 시점 + 기간 → 미래완료."],
+["부정사","The box was too heavy for one person ______ alone.",["lift","lifting","to lift","lifted"],2,"too ~ for A to V 구문."],
+["분사","The audience was ______ by the speaker's personal story.",["fascinating","fascinated","fascinate","fascination"],1,"감정을 느끼는 쪽은 -ed."],
+["분사","______ in simple language, the theory is easy for students to grasp.",["Expressing","Expressed","Express","To express"],1,"이론이 표현되는 것이므로 수동 분사."],
+["도치","Hardly had the meeting begun ______ the fire alarm went off.",["than","when","then","that"],1,"Hardly had ~ when ~ 짝꿍. No sooner는 than과 짝."]
+].map(function(r){return Q(r[0],r[1],r[2],r[3],r[4]);});
+var grammarState=null,grammarTimer=null,grammarInkKey="grammar:1";
+function renderGrammarIntro(){
+  document.getElementById("grammarBody").innerHTML='<div class="card"><p>20문제 · 15분 타이머 · 다 풀고 한 번에 채점해.</p>'+
+  '<p class="muted">17개 이상: 유지 모드 · 13~16개: 틀린 유형 복습 · 12개 이하: 유형 집중</p>'+
+  '<button class="primary" id="grammarStart">문법 드릴 시작</button></div>';
+  document.getElementById("grammarStart").addEventListener("click",startGrammar);
+}
+function startGrammar(){
+  if(grammarState&&!grammarState.done&&grammarState.picked.some(function(p){return p!==null;})){
+    if(!confirm("풀던 문법 드릴이 있어. 처음부터 다시 풀까?"))return;
+  }
+  grammarState={picked:GRAMMAR.map(function(){return null;}),left:15*60,done:false};
+  renderGrammar();
+  clearInterval(grammarTimer);
+  grammarTimer=setInterval(function(){
+    if(!grammarState||grammarState.done){clearInterval(grammarTimer);return;}
+    grammarState.left--;
+    var t=document.getElementById("grammarTime");
+    if(t)t.textContent=fmtTime(grammarState.left);
+    if(grammarState.left<=0){clearInterval(grammarTimer);gradeGrammar(true);}
+  },1000);
+}
+function fmtTime(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function renderGrammar(){
+  var el=document.getElementById("grammarBody");
+  el.innerHTML='<div class="toolbar"><b>남은 시간 <span id="grammarTime">'+fmtTime(grammarState.left)+'</span></b><span class="sp"></span><button id="grammarRestart">다시 풀기</button><button class="primary" id="grammarGrade">채점하기</button></div>'+
+  inkToolbarHTML("grammar")+
+  GRAMMAR.map(function(q,i){
+    var picked=grammarState.picked[i];
+    return '<div class="card inkwrap" data-gcard="'+i+'"><div class="qmeta">'+(i+1)+"번 · "+esc(q.type)+'</div><div class="qtext">'+esc(q.text)+'</div><div class="choices">'+
+    q.choices.map(function(c,j){
+      var cls="choice";
+      if(grammarState.done){if(j===q.ans)cls+=" right";else if(j===picked)cls+=" wrong";}
+      else if(j===picked)cls+=" sel";
+      return '<button class="'+cls+'" data-gq="'+i+'" data-gc="'+j+'"'+(grammarState.done?" disabled":"")+">"+(j+1)+". "+esc(c)+"</button>";
+    }).join("")+"</div>"+
+    (grammarState.done&&picked!==q.ans?'<div class="expl">❌ 정답 '+(q.ans+1)+"번. "+esc(q.expl)+"</div>":"")+
+    (grammarState.done&&picked===q.ans?'<div class="expl">✅ '+esc(q.expl)+"</div>":"")+
+    "</div>";
+  }).join("")+'<div id="grammarResult"></div>';
+  el.querySelectorAll("[data-gcard]").forEach(function(card){
+    attachInk(card,"grammar:"+(Number(card.dataset.gcard)+1));
+    card.addEventListener("pointerdown",function(){grammarInkKey="grammar:"+(Number(card.dataset.gcard)+1);});
+  });
+  bindInkToolbar(el,function(){return grammarInkKey;});
+  el.querySelectorAll("[data-gq]").forEach(function(b){
+    b.addEventListener("pointerdown",function(e){if(e.pointerType!=="touch")e.preventDefault();});
+    b.addEventListener("click",function(){if(Date.now()-lastStrokeEnd<350)return;grammarState.picked[Number(b.dataset.gq)]=Number(b.dataset.gc);renderGrammar();});
+  });
+  document.getElementById("grammarRestart").addEventListener("click",function(){if(confirm("처음부터 다시 풀까?")){grammarState.done=true;renderGrammarIntro();}});
+  document.getElementById("grammarGrade").addEventListener("click",function(){gradeGrammar(false);});
+}
+function gradeGrammar(auto){
+  if(!grammarState||grammarState.done)return;
+  var un=grammarState.picked.filter(function(p){return p===null;}).length;
+  if(!auto&&un&&!confirm("안 푼 문제가 "+un+"개 있어. 그래도 채점할까?"))return;
+  grammarState.done=true;clearInterval(grammarTimer);
+  var correct=grammarState.picked.filter(function(p,i){return p===GRAMMAR[i].ans;}).length;
+  var byType={};GRAMMAR.forEach(function(q,i){byType[q.type]=byType[q.type]||[0,0];byType[q.type][1]++;if(grammarState.picked[i]===q.ans)byType[q.type][0]++;});
+  var typeStr=Object.keys(byType).map(function(t){return t+" "+byType[t][0]+"/"+byType[t][1];}).join(" · ");
+  var wrongDetails=GRAMMAR.map(function(q,i){return{p:grammarState.picked[i],q:q,i:i};}).filter(function(x){return x.p!==x.q.ans;})
+    .map(function(x){return{no:x.i+1,type:x.q.type,text:x.q.text,my:x.p===null?"무응답":x.q.choices[x.p],ans:x.q.choices[x.q.ans],expl:x.q.expl};});
+  addRecord({kind:"grammar",title:"국민 문법 드릴 20",score:correct+" / 20 ("+typeStr+")",wrongDetails:wrongDetails});
+  renderGrammar();
+  var advice=correct>=17?"문법은 유지 모드. 남은 시간은 독해로.":(correct>=13?"틀린 유형만 해설로 복습하고 독해로.":"틀린 유형을 집중해서 다시 보자.");
+  document.getElementById("grammarResult").innerHTML='<div class="card"><h3 style="margin-top:0">결과: '+correct+" / 20"+(auto?" (시간 종료 자동 채점)":"")+"</h3><p>"+esc(typeStr)+"</p><p>"+advice+'</p><button onclick="renderGrammarIntro()">한 세트 더</button></div>';
+  document.getElementById("grammarResult").scrollIntoView({behavior:"smooth"});
+}
+
+/* ============ 단어장 ============ */
+var VOCAB_BASE="https://ehd9324.github.io/green-kettle-82/memorization/";
+var FALLBACK_WORDS=[
+{w:"inevitable",pos:"adj.",mean:"피할 수 없는",assoc:"in(아닌)+evit(피하다) → 피할 수 없는",syn:"unavoidable",ant:"avoidable"},
+{w:"reluctant",pos:"adj.",mean:"꺼리는",assoc:"re(뒤로)+luct(싸우다) → 뒤로 물러서며 꺼리는",syn:"unwilling",ant:"eager"},
+{w:"substantial",pos:"adj.",mean:"상당한",assoc:"substance(실체)가 있는 → 상당한",syn:"considerable",ant:"trivial"},
+{w:"ambiguous",pos:"adj.",mean:"애매한",assoc:"ambi(양쪽) → 양쪽으로 해석되는 애매한",syn:"vague",ant:"clear"},
+{w:"diminish",pos:"v.",mean:"줄이다, 감소하다",assoc:"de(아래로)+mini(작은) → 작아지다",syn:"decrease",ant:"increase"},
+{w:"undermine",pos:"v.",mean:"약화시키다",assoc:"under(아래)+mine(파다) → 밑을 파서 약화시키다",syn:"weaken",ant:"strengthen"},
+{w:"notion",pos:"n.",mean:"개념, 생각",assoc:"not(알다) → 알아차린 생각",syn:"idea",ant:""},
+{w:"scrutinize",pos:"v.",mean:"면밀히 조사하다",assoc:"스크루(나사)를 조이듯 꼼꼼히 본다",syn:"examine",ant:"glance"},
+{w:"tentative",pos:"adj.",mean:"잠정적인",assoc:"tent(천막)처럼 임시로 친 → 잠정적인",syn:"provisional",ant:"definite"},
+{w:"alleviate",pos:"v.",mean:"완화하다",assoc:"lev(가볍게) → 가볍게 만들다",syn:"relieve",ant:"aggravate"},
+{w:"disparity",pos:"n.",mean:"격차",assoc:"dis(아닌)+parity(같음) → 같지 않음, 격차",syn:"gap",ant:"parity"},
+{w:"concede",pos:"v.",mean:"인정하다, 양보하다",assoc:"con(함께)+cede(가다) → 물러서서 인정하다",syn:"admit",ant:"deny"}];
+var words=[],vocabLoaded=false,vocabMode="all",vocabQueue=[],vocabPos=0,vocabRevealed=false,vocabUndoStack=[],vocabError="";
+function normWord(r){
+  if(!r)return null;
+  var w=r.w||r.word||r.en||"";if(!w)return null;
+  return{w:w,pos:r.pos||"",mean:r.mean||r.meaning||r.ko||"",ms:r.ms||"",assoc:r.assoc||r.tip||"",tip:r.tip||"",syn:r.syn||"",ant:r.ant||"",src:r.src||"",rank:(r.rank==null?999999:r.rank)};
+}
+function ensureVocab(){if(!vocabLoaded)loadVocab();else renderVocab();}
+function loadVocab(){
+  var el=document.getElementById("vocabBody");
+  el.innerHTML='<p class="muted">단어 불러오는 중… (green-kettle-82 단어장)</p>';
+  function getJSON(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+  Promise.allSettled([getJSON(VOCAB_BASE+"words.json"),getJSON(VOCAB_BASE+"words2.json")]).then(function(res){
+    var list=[];
+    res.forEach(function(r){if(r.status==="fulfilled"){var arr=Array.isArray(r.value)?r.value:(r.value.words||[]);arr.forEach(function(x){var n=normWord(x);if(n)list.push(n);});}});
+    if(list.length){
+      var seen={};words=list.filter(function(x){var k=x.w.toLowerCase();if(seen[k])return false;seen[k]=1;return true;});
+      words.sort(function(a,b){return a.rank-b.rank;});
+      vocabError=res.some(function(r){return r.status==="rejected";})?"일부 단어 파일을 못 불러왔어. 불러온 것만 보여줄게.":"";
+    }else{
+      words=FALLBACK_WORDS.slice();
+      vocabError="단어 파일을 못 불러왔어. 인터넷 확인하고 다시 시도해봐. 지금은 예시 단어만 보여줄게.";
+    }
+    vocabLoaded=true;buildVocabQueue();renderVocab();
+    /* tips.json: 암기팁 보강 (백그라운드) */
+    getJSON(VOCAB_BASE+"tips.json").then(function(t){
+      var map={};var arr=Array.isArray(t)?t:(t.tips||[]);
+      if(!Array.isArray(t)&&typeof t==="object")Object.keys(t).forEach(function(k){map[k.toLowerCase()]=t[k];});
+      arr.forEach(function(x){if(x&&(x.w||x.word))map[(x.w||x.word).toLowerCase()]=x.assoc||x.tip||x;});
+      words.forEach(function(w){var tip=map[w.w.toLowerCase()];if(tip&&!w.assoc)w.assoc=(typeof tip==="string"?tip:(tip.assoc||tip.tip||""));});
+      if(curScreen==="vocab")renderVocab();
+    }).catch(function(){});
+  });
+}
+function vocabPool(){
+  if(vocabMode==="star")return words.filter(function(w){return S.vocab.star[w.w];});
+  if(vocabMode==="wrong")return words.filter(function(w){return (S.vocab.miss[w.w]||0)>0&&!S.vocab.known[w.w];});
+  return words;
+}
+function buildVocabQueue(){
+  var pool=vocabPool();
+  vocabQueue=pool.map(function(w){return w.w;});
+  vocabPos=Math.min(S.vocab.idx||0,Math.max(0,vocabQueue.length-1));
+  if(vocabMode!=="all")vocabPos=0;
+  vocabRevealed=false;
+}
+function wordByName(name){for(var i=0;i<words.length;i++)if(words[i].w===name)return words[i];return null;}
+function renderVocab(){
+  var el=document.getElementById("vocabBody");if(!el)return;
+  if(!vocabLoaded){el.innerHTML='<p class="muted">단어 불러오는 중…</p>';return;}
+  var td=todayStr();
+  if(S.vocab.today.date!==td){S.vocab.today={date:td,count:0,seen:{}};}
+  var starN=Object.keys(S.vocab.star).filter(function(k){return S.vocab.star[k];}).length;
+  var head='<div class="toolbar"><span>오늘 새 단어 <b>'+S.vocab.today.count+" / 300</b></span>"+
+    '<span class="muted small">전체 '+words.length+"개 · ★ "+starN+"개</span><span class='sp'></span>"+
+    '<button data-vmode="all"'+(vocabMode==="all"?' class="primary"':"")+'>전체</button>'+
+    '<button data-vmode="star"'+(vocabMode==="star"?' class="primary"':"")+'>★ 안 외워짐</button>'+
+    '<button data-vmode="wrong"'+(vocabMode==="wrong"?' class="primary"':"")+'>모르는 단어</button></div>'+
+    '<div class="progress"><i style="width:'+Math.min(100,S.vocab.today.count/300*100)+'%"></i></div>'+
+    (vocabError?'<div class="card" style="border-color:#e6a817">'+esc(vocabError)+' <button id="vocabRetry">다시 불러오기</button></div>':"")+
+    '<div class="toolbar"><input id="vocabSearch" placeholder="단어 검색" style="flex:1"><button id="vocabSearchBtn">검색</button></div><div id="vocabSearchResult"></div>';
+  if(!vocabQueue.length){
+    el.innerHTML=head+'<div class="card">'+(vocabMode==="star"?"★ 표시한 단어가 아직 없어. 안 외워지는 단어에 ★를 눌러봐.":vocabMode==="wrong"?"모르는 단어가 없어. 잘하고 있어!":"단어가 없어.")+"</div>";
+    bindVocabHead(el);return;
+  }
+  if(vocabPos>=vocabQueue.length)vocabPos=vocabQueue.length-1;
+  var w=wordByName(vocabQueue[vocabPos]);
+  if(!w){vocabQueue.splice(vocabPos,1);renderVocab();return;}
+  var miss=S.vocab.miss[w.w]||0,isStar=!!S.vocab.star[w.w];
+  var tipHTML="";
+  if(vocabRevealed&&miss>=3&&(w.assoc||w.tip))tipHTML='<div class="tip">💡 암기팁 ('+miss+'번 틀렸어): '+esc(w.assoc||w.tip)+"</div>";
+  el.innerHTML=head+
+    '<p class="muted small">'+(vocabPos+1)+" / "+vocabQueue.length+(miss?' · 틀린 횟수 '+miss+"번":"")+(w.src?" · "+esc(w.src):"")+"</p>"+
+    '<div class="flash"><div class="word">'+esc(w.w)+'</div><div class="pos">'+esc(w.pos)+"</div>"+
+    (vocabRevealed?'<div class="mean">'+esc(w.mean)+"</div>"+
+      (w.ms?'<div class="muted">'+esc(w.ms)+"</div>":"")+
+      (w.syn?'<div class="small">유의어: '+esc(w.syn)+"</div>":"")+
+      (w.ant?'<div class="small">반의어: '+esc(w.ant)+"</div>":"")+tipHTML
+      :'<div class="toolbar" style="justify-content:center;margin-top:22px"><button class="primary" id="vocabReveal">뜻 보기</button></div>')+
+    "</div>"+
+    '<div class="bigbtns"><button id="vocabNo">모른다 (0)</button><button id="vocabYes" class="primary">안다 (9)</button></div>'+
+    '<div class="toolbar"><button id="vocabUndo"'+(vocabUndoStack.length?"":" disabled")+'>↩ 되돌리기</button>'+
+    '<button id="vocabStar" class="starbtn'+(isStar?" on":"")+'">★ 안 외워짐</button><span class="sp"></span>'+
+    '<button id="vocabPrev">← 이전</button><button id="vocabNext">다음 →</button></div>'+
+    '<p class="muted small">키보드: Space/Enter/→ 뜻 보기·다음 · 9/↑ 안다 · 0/↓ 모른다 · 되돌리기는 버튼만</p>';
+  bindVocabHead(el);
+  var rev=document.getElementById("vocabReveal");if(rev)rev.addEventListener("click",function(){vocabRevealed=true;renderVocab();});
+  document.getElementById("vocabYes").addEventListener("click",function(){judgeVocab(true);});
+  document.getElementById("vocabNo").addEventListener("click",function(){judgeVocab(false);});
+  document.getElementById("vocabUndo").addEventListener("click",undoVocab);
+  document.getElementById("vocabStar").addEventListener("click",function(){
+    S.vocab.star[w.w]=!S.vocab.star[w.w];if(!S.vocab.star[w.w])delete S.vocab.star[w.w];save();renderVocab();
+  });
+  document.getElementById("vocabPrev").addEventListener("click",function(){if(vocabPos>0){vocabPos--;vocabRevealed=false;syncVocabIdx();renderVocab();}});
+  document.getElementById("vocabNext").addEventListener("click",function(){nextVocab();});
+}
+function bindVocabHead(el){
+  el.querySelectorAll("[data-vmode]").forEach(function(b){b.addEventListener("click",function(){vocabMode=b.dataset.vmode;buildVocabQueue();renderVocab();});});
+  var retry=document.getElementById("vocabRetry");if(retry)retry.addEventListener("click",function(){vocabLoaded=false;loadVocab();});
+  var btn=document.getElementById("vocabSearchBtn"),inp=document.getElementById("vocabSearch");
+  function doSearch(){
+    var q=(inp.value||"").trim().toLowerCase();if(!q)return;
+    var hits=words.filter(function(w){return w.w.toLowerCase().indexOf(q)>=0||(w.mean||"").indexOf(q)>=0;}).slice(0,30);
+    document.getElementById("vocabSearchResult").innerHTML=hits.length?'<div class="card">'+hits.map(function(w){
+      return '<div><button data-jump="'+esc(w.w)+'">'+esc(w.w)+"</button> "+esc(w.pos)+" "+esc(w.mean)+"</div>";
+    }).join("")+"</div>":'<p class="muted">검색 결과가 없어.</p>';
+    document.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){
+      vocabMode="all";buildVocabQueue();
+      var i=vocabQueue.indexOf(b.dataset.jump);if(i>=0)vocabPos=i;
+      vocabRevealed=true;syncVocabIdx();renderVocab();
+    });});
+  }
+  if(btn)btn.addEventListener("click",doSearch);
+  if(inp)inp.addEventListener("keydown",function(e){if(e.key==="Enter")doSearch();});
+}
+function syncVocabIdx(){if(vocabMode==="all"){S.vocab.idx=vocabPos;save();}}
+function nextVocab(){if(vocabPos<vocabQueue.length-1)vocabPos++;vocabRevealed=false;syncVocabIdx();renderVocab();}
+function judgeVocab(know){
+  if(!vocabQueue.length)return;
+  var name=vocabQueue[vocabPos],w=wordByName(name);if(!w)return;
+  vocabUndoStack.push({name:name,pos:vocabPos,queue:vocabQueue.slice(),
+    known:S.vocab.known[name],miss:S.vocab.miss[name],streak:S.vocab.streak[name],
+    todayCount:S.vocab.today.count,todaySeen:!!S.vocab.today.seen[name],idx:S.vocab.idx});
+  if(vocabUndoStack.length>50)vocabUndoStack.shift();
+  var td=todayStr();
+  if(S.vocab.today.date!==td)S.vocab.today={date:td,count:0,seen:{}};
+  if(!S.vocab.today.seen[name]&&!S.vocab.known[name]&&!(S.vocab.miss[name]>0)){
+    S.vocab.today.seen[name]=1;S.vocab.today.count++;
+  }
+  if(know){
+    S.vocab.streak[name]=(S.vocab.streak[name]||0)+1;
+    if((S.vocab.miss[name]||0)>0&&S.vocab.streak[name]<2){
+      vocabQueue.push(name); /* 틀렸던 단어는 두 번 연속 맞혀야 사라짐 */
+    }else{
+      S.vocab.known[name]=1;delete S.vocab.miss[name];delete S.vocab.streak[name];
+    }
+  }else{
+    S.vocab.miss[name]=(S.vocab.miss[name]||0)+1;
+    S.vocab.streak[name]=0;delete S.vocab.known[name];
+    vocabQueue.push(name); /* 한 바퀴 뒤에 다시 등장 */
+  }
+  save();
+  if(vocabPos<vocabQueue.length-1)vocabPos++;
+  vocabRevealed=false;syncVocabIdx();renderVocab();
+}
+function undoVocab(){
+  var u=vocabUndoStack.pop();if(!u)return;
+  vocabQueue=u.queue;vocabPos=u.pos;
+  if(u.known===undefined)delete S.vocab.known[u.name];else S.vocab.known[u.name]=u.known;
+  if(u.miss===undefined)delete S.vocab.miss[u.name];else S.vocab.miss[u.name]=u.miss;
+  if(u.streak===undefined)delete S.vocab.streak[u.name];else S.vocab.streak[u.name]=u.streak;
+  S.vocab.today.count=u.todayCount;
+  if(u.todaySeen)S.vocab.today.seen[u.name]=1;else delete S.vocab.today.seen[u.name];
+  S.vocab.idx=u.idx;vocabRevealed=false;save();renderVocab();
+}
+document.addEventListener("keydown",function(e){
+  if(curScreen!=="vocab")return;
+  var tag=(e.target&&e.target.tagName)||"";
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+  if(e.key===" "||e.key==="Enter"||e.key==="ArrowRight"){
+    e.preventDefault();
+    if(!vocabRevealed){vocabRevealed=true;renderVocab();}else nextVocab();
+  }else if(e.key==="9"||e.key==="ArrowUp"){e.preventDefault();judgeVocab(true);}
+  else if(e.key==="0"||e.key==="ArrowDown"){e.preventDefault();judgeVocab(false);}
+  /* 되돌리기는 버튼만 — 키보드 단축키 없음 */
+});
+
+/* ============ 모의고사 / 내 자료 ============ */
+var BASE="https://ehd9324.github.io/green-kettle-82/";
+var APPS=[
+ {name:"경희대학교",count:40,url:BASE+"khu/"},
+ {name:"숭실대학교",count:50,url:"https://ehd9324.github.io/ssu-prep/"},
+ {name:"중앙대학교",count:40,url:BASE+"cau/"},
+ {name:"건국대학교",count:40,url:"https://ehd9324.github.io/kku-prep/"},
+ {name:"국민대학교",count:40,url:BASE+"kookmin/"},
+ {name:"인하대학교",count:40,url:BASE+"inha/"},
+ {name:"세종대학교",count:45,url:BASE+"sejong/"},
+ {name:"김영 모의고사",count:40,url:BASE+"kimyoung-mock/"}];
+function openViewer(url){
+  document.getElementById("viewerFrame").src=url;
+  document.getElementById("viewer").classList.add("on");
+}
+document.getElementById("closeViewer").addEventListener("click",function(){
+  document.getElementById("viewer").classList.remove("on");
+  document.getElementById("viewerFrame").src="about:blank";
+});
+function renderMock(){
+  document.getElementById("mockGrid").innerHTML=APPS.map(function(a){
+    return '<div class="exam"><div style="font-weight:700">'+esc(a.name)+'</div><div class="muted small">'+a.count+'문항 동형</div>'+
+    '<div class="toolbar"><button class="primary" data-openapp="'+esc(a.url)+'">풀기</button></div></div>';
+  }).join("");
+  document.getElementById("mkSchool").innerHTML=APPS.map(function(a){return "<option>"+esc(a.name)+"</option>";}).join("");
+  bindOpenApps(document.getElementById("mockGrid"));
+}
+function bindOpenApps(root){
+  root.querySelectorAll("[data-openapp]").forEach(function(b){b.addEventListener("click",function(){openViewer(b.dataset.openapp);});});
+}
+function renderMockRecords(){
+  var recs=S.records.filter(function(r){return r.kind==="mock";});
+  document.getElementById("mockRecords").innerHTML=recs.length?
+    "<table><tr><th>날짜</th><th>학교</th><th>점수</th><th>맞은 개수</th><th>영역별</th><th>틀린 번호</th></tr>"+
+    recs.map(function(r){return "<tr><td>"+esc(String(r.date).slice(0,10))+"</td><td>"+esc(r.title)+"</td><td>"+esc(r.score)+"</td><td>"+esc(r.correct||"")+"</td><td>"+esc(r.areas||"")+"</td><td>"+esc(r.wrongNos||"")+"</td></tr>";}).join("")+"</table>"
+    :'<span class="muted">아직 기록이 없어. 모의 풀고 점수를 적어둬.</span>';
+}
+document.getElementById("mkSave").addEventListener("click",function(){
+  var school=document.getElementById("mkSchool").value;
+  var total=document.getElementById("mkTotal").value.trim();
+  if(!total){alert("총점을 적어줘.");return;}
+  addRecord({kind:"mock",title:school+" 모의",score:total+"점",
+    correct:document.getElementById("mkCorrect").value.trim(),
+    areas:document.getElementById("mkAreas").value.trim(),
+    wrongNos:document.getElementById("mkWrong").value.trim(),
+    wrongDetails:(document.getElementById("mkWrong").value.match(/\d+/g)||[]).map(function(n){
+      return{no:Number(n),type:"모의 오답",text:school+" 모의 "+n+"번 (학교 앱에서 다시 확인)",my:"",ans:"",expl:""};
+    })});
+  renderMockRecords();alert("저장했어. (이 기기에 저장)");
+});
+function renderMaterials(){
+  var items=APPS.concat([{name:"단어장 (memorization)",count:"",url:BASE+"memorization/index.html"}]);
+  document.getElementById("matGrid").innerHTML=items.map(function(a){
+    return '<div class="exam"><div style="font-weight:700">'+esc(a.name)+'</div>'+
+    (a.count?'<div class="muted small">'+a.count+"문항</div>":"")+
+    '<div class="toolbar"><button class="primary" data-openapp="'+esc(a.url)+'">열기</button></div></div>';
+  }).join("");
+  bindOpenApps(document.getElementById("matGrid"));
+}
+
+/* ============ 기출 ============ */
+var pastTimerInt=null,pastSeconds=0,pastRunning=false,pastInkOn=false,pastPdfUrl=null;
+function renderOMR(graded,key){
+  var n=Number(document.getElementById("omrCount").value);
+  var html="";
+  for(var i=1;i<=n;i++){
+    html+='<div class="omrrow"><b>'+i+"</b>";
+    for(var j=1;j<=4;j++){
+      var cls="";
+      if(graded&&key&&key[i-1]!=null){if(j===key[i-1])cls="right";else if(S.past.omr[i]===j)cls="wrong";}
+      else if(S.past.omr[i]===j)cls="sel";
+      html+='<button class="'+cls+'" data-omr="'+i+'" data-val="'+j+'">'+j+"</button>";
+    }
+    html+="</div>";
+  }
+  document.getElementById("omrBox").innerHTML=html;
+  document.querySelectorAll("[data-omr]").forEach(function(b){
+    b.addEventListener("pointerdown",function(e){if(e.pointerType!=="touch")e.preventDefault();});
+    b.addEventListener("click",function(){
+      if(Date.now()-lastStrokeEnd<350)return;
+      S.past.omr[b.dataset.omr]=Number(b.dataset.val);save();renderOMR(false);
+    });
+  });
+}
+function initPast(){
+  var wrap=document.getElementById("pastInkWrap");
+  wrap.classList.add("inkoff");
+  attachInk(wrap,"past:passage");
+  var sel=document.getElementById("omrCount");
+  sel.value=String(S.past.count||40);
+  sel.addEventListener("change",function(){S.past.count=Number(sel.value);save();renderOMR(false);});
+  renderOMR(false);
+  var memo=document.getElementById("pastMemo");
+  memo.value=S.past.memo||"";
+  memo.addEventListener("input",function(){S.past.memo=memo.value;save();});
+  document.getElementById("pdfFile").addEventListener("change",function(e){
+    var f=e.target.files[0];if(!f)return;
+    if(pastPdfUrl)URL.revokeObjectURL(pastPdfUrl);
+    pastPdfUrl=URL.createObjectURL(f); /* local object URL only — not server-saved */
+    document.getElementById("pdfHolder").innerHTML='<iframe src="'+pastPdfUrl+'" title="기출 PDF"></iframe>';
+  });
+  document.getElementById("pdfCentral").addEventListener("click",function(){
+    document.getElementById("pdfHolder").innerHTML='<iframe src="https://admission.cau.ac.kr/files/2026/2026_cau_pi_eng.pdf" title="중앙대학교 기출 PDF"></iframe>';
+  });
+  document.getElementById("pastInkToggle").addEventListener("click",function(){
+    pastInkOn=!pastInkOn;
+    wrap.classList.toggle("inkoff",!pastInkOn);
+    wrap.classList.toggle("ink-force",pastInkOn);
+    document.getElementById("pdfHolder").style.pointerEvents=pastInkOn?"none":"";
+    this.textContent=pastInkOn?"✏️ 필기 끄기 (스크롤)":"✏️ 필기 켜기";
+    redrawAllInk();
+  });
+  document.getElementById("pastInkUndo").addEventListener("click",function(){
+    if(S.ink["past:passage"]&&S.ink["past:passage"].length){S.ink["past:passage"].pop();save();redrawAllInk();}
+  });
+  document.getElementById("pastInkClear").addEventListener("click",function(){
+    if(confirm("지문 필기를 다 지울까?")){S.ink["past:passage"]=[];save();redrawAllInk();}
+  });
+  document.getElementById("pastTimerBtn").addEventListener("click",function(){
+    pastRunning=!pastRunning;this.textContent=pastRunning?"일시정지":"타이머 시작";
+    if(pastRunning){pastTimerInt=setInterval(function(){pastSeconds++;document.getElementById("pastTimer").textContent=fmtTime(pastSeconds);},1000);}
+    else clearInterval(pastTimerInt);
+  });
+  document.getElementById("pastTimerReset").addEventListener("click",function(){
+    pastSeconds=0;pastRunning=false;clearInterval(pastTimerInt);
+    document.getElementById("pastTimer").textContent="00:00";
+    document.getElementById("pastTimerBtn").textContent="타이머 시작";
+  });
+  document.getElementById("gradePast").addEventListener("click",function(){
+    var raw=document.getElementById("answerKey").value;
+    var key=(raw.match(/[1-4]/g)||[]).map(Number);
+    var n=Number(sel.value);
+    if(key.length<n){alert("정답이 "+key.length+"개만 입력됐어. "+n+"개가 필요해.");return;}
+    key=key.slice(0,n);
+    var correct=0,wrong=[];
+    for(var i=1;i<=n;i++){if(S.past.omr[i]===key[i-1])correct++;else wrong.push(i);}
+    renderOMR(true,key);
+    document.getElementById("pastResult").innerHTML='<div class="expl"><b>'+correct+" / "+n+"</b> 맞혔어. ("+fmtTime(pastSeconds)+")"+
+      (wrong.length?"<br>틀린 문제: "+wrong.join(", "):"<br>전부 맞혔어! 🎉")+"</div>";
+    addRecord({kind:"past",title:"기출 OMR 채점",score:correct+" / "+n,
+      wrongDetails:wrong.map(function(no){return{no:no,type:"기출 오답",text:"기출 "+no+"번 (내 답 "+(S.past.omr[no]||"무응답")+", 정답 "+key[no-1]+")",my:String(S.past.omr[no]||"무응답"),ans:String(key[no-1]),expl:""};})});
+  });
+}
+
+/* ============ 오답노트 ============ */
+function renderWrong(){
+  var el=document.getElementById("wrongBody");
+  var items=[];
+  S.records.forEach(function(r){
+    (r.wrongDetails||[]).forEach(function(w){items.push({src:r.title+" · "+String(r.date).slice(0,10),w:w});});
+  });
+  var starWords=Object.keys(S.vocab.star).filter(function(k){return S.vocab.star[k];});
+  var missWords=Object.keys(S.vocab.miss).filter(function(k){return S.vocab.miss[k]>0;})
+    .sort(function(a,b){return S.vocab.miss[b]-S.vocab.miss[a];});
+  var html="";
+  html+="<h3>★ 안 외워짐 ("+starWords.length+"개)</h3>";
+  html+=starWords.length?'<div class="card">'+starWords.map(function(w){var x=wordByName(w);return "<div><b>"+esc(w)+"</b> "+esc(x?x.mean:"")+"</div>";}).join("")+"</div>":'<p class="muted">아직 없어.</p>';
+  html+="<h3>모르는 단어 ("+missWords.length+"개)</h3>";
+  html+=missWords.length?'<div class="card">'+missWords.slice(0,100).map(function(w){var x=wordByName(w);return "<div><b>"+esc(w)+"</b> "+esc(x?x.mean:"")+' <span class="muted small">'+S.vocab.miss[w]+"번 틀림</span></div>";}).join("")+"</div>":'<p class="muted">아직 없어.</p>';
+  html+="<h3>문제 오답 ("+items.length+"개)</h3>";
+  html+=items.length?items.slice(0,200).map(function(it){
+    return '<div class="wrongitem"><div class="muted small">'+esc(it.src)+" · "+esc(it.w.no)+"번 · "+esc(it.w.type||"")+"</div>"+
+    "<div>"+esc(it.w.text)+"</div>"+
+    (it.w.ans?'<div class="small">내 답: '+esc(it.w.my||"")+" · 정답: <b>"+esc(it.w.ans)+"</b></div>":"")+
+    (it.w.expl?'<div class="small muted">'+esc(it.w.expl)+"</div>":"")+"</div>";
+  }).join(""):'<p class="muted">아직 오답 기록이 없어. 몸풀기부터 풀어보자.</p>';
+  el.innerHTML=html;
+}
+
+/* ============ init ============ */
+loadState();
+renderHome();renderWarmIntro();renderLogicIntro();renderGrammarIntro();
+renderMock();renderMaterials();initPast();
+show("home",false);
+</script>
+</body>
+</html>
